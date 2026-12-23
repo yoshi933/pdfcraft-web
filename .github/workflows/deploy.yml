@@ -1,16 +1,9 @@
-name: Deploy ArtCraft Web App
+name: Deploy PdfCraft Web
 
 on:
   workflow_dispatch:
-    inputs:
-      zip_url:
-        description: 'アプリのWebビルド(.zip)のダウンロードURL'
-        required: true
-        default: 'https://github.com/storytold/pdfcraft/releases/download/v0.23.2/pdfcraft-web-0.23.2.zip'
-      use_coi:
-        description: 'SharedArrayBuffer対策(coi-serviceworker)を有効にする'
-        type: boolean
-        default: true
+  push:
+    branches: [ main ]
 
 permissions:
   contents: read
@@ -24,20 +17,18 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Download and Extract App
+      - name: Download and Extract PdfCraft
         run: |
           mkdir -p temp public
-          curl -fL -A "Mozilla/5.0" -o app.zip "${{ github.event.inputs.zip_url }}"
+          curl -fL -A "Mozilla/5.0" -o pdfcraft.zip "https://github.com/storytold/pdfcraft/releases/download/v0.23.2/pdfcraft-web-0.23.2.zip"
           
-          # HTMLがダウンロードされた場合はエラーで停止させる
-          if file app.zip | grep -q "HTML"; then
+          if file pdfcraft.zip | grep -q "HTML"; then
             echo "エラー: ZIPではなくHTMLページがダウンロードされました。URLを確認してください。"
             exit 1
           fi
           
-          unzip -q app.zip -d temp/
+          unzip -q pdfcraft.zip -d temp/
           
-          # 解凍後にサブフォルダが1つだけ作られた場合は中身をpublicへ移動
           if [ $(ls -A temp | wc -l) -eq 1 ] && [ -d temp/* ]; then
             mv temp/*/* public/
           else
@@ -45,7 +36,6 @@ jobs:
           fi
 
       - name: Generate coi-serviceworker for SharedArrayBuffer
-        if: ${{ github.event.inputs.use_coi }}
         run: |
           if [ -f public/index.html ]; then
             cat << 'EOF' > public/coi-serviceworker.js
