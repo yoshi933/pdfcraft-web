@@ -6,7 +6,7 @@ on:
       zip_url:
         description: 'アプリのWebビルド(.zip)のダウンロードURL'
         required: true
-        default: 'https://github.com/storytold/pdfcraft/releases/download/v0.23.2/pdfcraft-web-0.23.2.zip'
+        default: 'https://getartcraft.com'
       use_coi:
         description: 'SharedArrayBuffer対策(coi-serviceworker)を有効にする'
         type: boolean
