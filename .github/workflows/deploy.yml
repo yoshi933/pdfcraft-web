@@ -6,7 +6,7 @@ on:
       zip_url:
         description: 'アプリのWebビルド(.zip)のダウンロードURL'
         required: true
-        default: 'https://getartcraft.com'
+        default: 'https://github.com/storytold/pdfcraft/releases/download/v0.23.2/pdfcraft-web-0.23.2.zip'
       use_coi:
         description: 'SharedArrayBuffer対策(coi-serviceworker)を有効にする'
         type: boolean
@@ -44,11 +44,35 @@ jobs:
             mv temp/* public/
           fi
 
-      - name: Inject coi-serviceworker for SharedArrayBuffer
+      - name: Generate coi-serviceworker for SharedArrayBuffer
         if: ${{ github.event.inputs.use_coi }}
         run: |
           if [ -f public/index.html ]; then
-            curl -fL -o public/coi-serviceworker.js "https://jsdelivr.net"
+            cat << 'EOF' > public/coi-serviceworker.js
+          if (typeof window === 'undefined') {
+            self.addEventListener("install", () => self.skipWaiting());
+            self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+            self.addEventListener("fetch", (e) => {
+              if (e.request.cache === "only-if-cached" && e.request.mode !== "same-origin") return;
+              e.respondWith(
+                fetch(e.request).then((r) => {
+                  if (r.status === 0) return r;
+                  const headers = new Headers(r.headers);
+                  headers.set("Cross-Origin-Embedder-Policy", "require-corp");
+                  headers.set("Cross-Origin-Opener-Policy", "same-origin");
+                  return new Response(r.body, { status: r.status, statusText: r.statusText, headers });
+                })
+              );
+            });
+          } else {
+            if (!window.crossOriginIsolated && navigator.serviceWorker) {
+              navigator.serviceWorker.register(window.document.currentScript.src).then((reg) => {
+                reg.addEventListener("updatefound", () => window.location.reload());
+                if (reg.active && !navigator.serviceWorker.controller) window.location.reload();
+              });
+            }
+          }
+          EOF
             sed -i 's|<head>|<head>\n  <script src="coi-serviceworker.js"></script>|i' public/index.html
           fi
 
