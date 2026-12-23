@@ -48,7 +48,7 @@ jobs:
         if: ${{ github.event.inputs.use_coi }}
         run: |
           if [ -f public/index.html ]; then
-            curl -fL -o public/coi-serviceworker.js "https://githubusercontent.com"
+            curl -fL -o public/coi-serviceworker.js "https://jsdelivr.net"
             sed -i 's|<head>|<head>\n  <script src="coi-serviceworker.js"></script>|i' public/index.html
           fi
 
